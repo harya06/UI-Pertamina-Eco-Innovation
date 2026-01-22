@@ -3,39 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Environmental Monitoring & Disaster Response System</title>
+    <title>Coastal IoT Monitoring Dashboard</title>
     <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <!-- ==================== HEADER ==================== -->
     <header class="header">
         <div class="header-left">
-            <div class="logo">
-                <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
-                    <path d="M2 17l10 5 10-5"/>
-                    <path d="M2 12l10 5 10-5"/>
+            <button class="sidebar-toggle" id="sidebarToggle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <line x1="3" y1="12" x2="21" y2="12"/>
+                    <line x1="3" y1="18" x2="21" y2="18"/>
                 </svg>
-                <h1>Environmental Monitoring & Disaster Response System</h1>
+            </button>
+            <div class="header-brand">
+                <div class="brand-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Coastal IoT Monitoring Dashboard</h1>
+                    <p>Rob & Environmental Monitoring – Pesisir Semarang</p>
+                </div>
             </div>
         </div>
         <div class="header-right">
-            <div class="status-badge demo">
-                <span class="status-dot"></span>
-                <span>Demo Mode</span>
+            <div class="alert-indicator" id="alertIndicator">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                    <path d="M13.73 21a2 2 0 01-3.46 0"/>
+                </svg>
+                <span class="alert-count">2</span>
             </div>
-            <div class="status-badge offline">
+            <div class="status-indicator online">
                 <span class="status-dot"></span>
-                <span>Offline</span>
+                <span>System Online</span>
             </div>
-            <div class="datetime" id="datetime"></div>
+            <div class="datetime-display">
+                <div class="date" id="currentDate"></div>
+                <div class="time" id="currentTime"></div>
+            </div>
         </div>
     </header>
 
-    <div class="main-container">
+    <div class="main-wrapper">
         <!-- ==================== SIDEBAR ==================== -->
-        <aside class="sidebar">
-            <nav class="nav-menu">
+        <aside class="sidebar" id="sidebar">
+            <nav class="sidebar-nav">
                 <ul>
                     <li class="nav-item active" data-section="dashboard">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -44,346 +62,446 @@
                             <rect x="14" y="14" width="7" height="7"/>
                             <rect x="3" y="14" width="7" height="7"/>
                         </svg>
-                        <span>Dashboard</span>
+                        <span>Dashboard Utama</span>
                     </li>
-                    <li class="nav-item" data-section="data-node">
+                    <li class="nav-item" data-section="nodes">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <circle cx="12" cy="12" r="3"/>
                             <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
                         </svg>
                         <span>Data Node</span>
                     </li>
-                    <li class="nav-item" data-section="grafik">
+                    <li class="nav-item" data-section="charts">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M3 3v18h18"/>
-                            <path d="M18 9l-5 5-4-4-5 5"/>
+                            <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
                         </svg>
-                        <span>Grafik Lingkungan</span>
+                        <span>Grafik & Riwayat</span>
                     </li>
-                    <li class="nav-item" data-section="kontrol">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
-                        </svg>
-                        <span>Kontrol Node</span>
-                    </li>
-                    <li class="nav-item" data-section="log">
+                    <li class="nav-item" data-section="logs">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
                             <polyline points="14 2 14 8 20 8"/>
                             <line x1="16" y1="13" x2="8" y2="13"/>
                             <line x1="16" y1="17" x2="8" y2="17"/>
-                            <polyline points="10 9 9 9 8 9"/>
                         </svg>
                         <span>Log Sistem</span>
+                    </li>
+                    <li class="nav-item" data-section="management">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"/>
+                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/>
+                        </svg>
+                        <span>Manajemen Node</span>
+                    </li>
+                    <li class="nav-item" data-section="control">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                        <span>Kontrol / Command</span>
                     </li>
                 </ul>
             </nav>
             
-            <!-- Sidebar Footer -->
             <div class="sidebar-footer">
-                <div class="system-info">
-                    <span class="info-label">System Version</span>
-                    <span class="info-value">v2.1.0-demo</span>
+                <div class="wave-animation">
+                    <svg viewBox="0 0 120 30" preserveAspectRatio="none">
+                        <path class="wave wave1" d="M0,15 Q30,5 60,15 T120,15 V30 H0 Z"/>
+                        <path class="wave wave2" d="M0,15 Q30,25 60,15 T120,15 V30 H0 Z"/>
+                    </svg>
+                </div>
+                <div class="sidebar-info">
+                    <span>v2.0.1 | Demo Mode</span>
                 </div>
             </div>
         </aside>
 
         <!-- ==================== MAIN CONTENT ==================== -->
-        <main class="content">
+        <main class="main-content">
             
             <!-- ===== SECTION: DASHBOARD ===== -->
             <section id="dashboard" class="section active">
                 <div class="section-header">
-                    <h2>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <rect x="3" y="3" width="7" height="7"/>
-                            <rect x="14" y="3" width="7" height="7"/>
-                            <rect x="14" y="14" width="7" height="7"/>
-                            <rect x="3" y="14" width="7" height="7"/>
-                        </svg>
-                        Dashboard Overview
-                    </h2>
-                    <span class="section-subtitle">Real-time monitoring summary</span>
+                    <h2>Dashboard Utama</h2>
+                    <p>Monitoring real-time kondisi pesisir dan lingkungan</p>
                 </div>
 
-                <!-- Info Cards -->
-                <div class="cards-grid">
-                    <div class="info-card">
-                        <div class="card-icon total">
+                <!-- Status Cards -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon nodes">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="3"/>
-                                <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4"/>
+                                <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83"/>
                             </svg>
                         </div>
-                        <div class="card-content">
-                            <span class="card-label">Total Node</span>
-                            <span class="card-value" id="total-nodes">3</span>
+                        <div class="stat-content">
+                            <span class="stat-label">Total Node Aktif</span>
+                            <span class="stat-value" id="activeNodes">2</span>
+                            <span class="stat-sublabel">dari 3 node terdaftar</span>
                         </div>
                     </div>
                     
-                    <div class="info-card">
-                        <div class="card-icon active">
+                    <div class="stat-card">
+                        <div class="stat-icon water warning">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
-                                <polyline points="22 4 12 14.01 9 11.01"/>
+                                <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
                             </svg>
                         </div>
-                        <div class="card-content">
-                            <span class="card-label">Node Aktif</span>
-                            <span class="card-value green" id="active-nodes">2</span>
+                        <div class="stat-content">
+                            <span class="stat-label">Status Rob Saat Ini</span>
+                            <span class="stat-value status-warning" id="robStatus">WASPADA</span>
+                            <span class="stat-sublabel">Level: Tinggi</span>
                         </div>
                     </div>
                     
-                    <div class="info-card">
-                        <div class="card-icon gateway">
+                    <div class="stat-card">
+                        <div class="stat-icon level">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                                <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
                             </svg>
                         </div>
-                        <div class="card-content">
-                            <span class="card-label">Status Gateway</span>
-                            <span class="card-value green" id="gateway-status">Online</span>
+                        <div class="stat-content">
+                            <span class="stat-label">Rata-rata Tinggi Air</span>
+                            <span class="stat-value" id="avgWaterLevel">45 <small>cm</small></span>
+                            <span class="stat-sublabel">Threshold: 50 cm</span>
                         </div>
                     </div>
                     
-                    <div class="info-card">
-                        <div class="card-icon alert">
+                    <div class="stat-card">
+                        <div class="stat-icon environment safe">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="M9 12l2 2 4-4"/>
+                            </svg>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-label">Status Lingkungan</span>
+                            <span class="stat-value status-safe" id="envStatus">AMAN</span>
+                            <span class="stat-sublabel">Tidak ada anomali</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Overview -->
+                <div class="overview-grid">
+                    <div class="overview-card map-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                                    <line x1="8" y1="2" x2="8" y2="18"/>
+                                    <line x1="16" y1="6" x2="16" y2="22"/>
+                                </svg>
+                                Peta Lokasi Node
+                            </h3>
+                        </div>
+                        <div class="map-placeholder">
+                            <div class="map-bg">
+                                <svg viewBox="0 0 400 200" class="map-svg">
+                                    <!-- Coastline -->
+                                    <path d="M0,100 Q50,80 100,90 T200,85 T300,95 T400,90" fill="none" stroke="#0ea5e9" stroke-width="2" class="coastline"/>
+                                    <!-- Water area -->
+                                    <path d="M0,100 Q50,80 100,90 T200,85 T300,95 T400,90 L400,200 L0,200 Z" fill="url(#waterGrad)" opacity="0.3"/>
+                                    <!-- Land area -->
+                                    <path d="M0,100 Q50,80 100,90 T200,85 T300,95 T400,90 L400,0 L0,0 Z" fill="url(#landGrad)" opacity="0.3"/>
+                                    
+                                    <!-- Gradients -->
+                                    <defs>
+                                        <linearGradient id="waterGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                            <stop offset="0%" stop-color="#0ea5e9"/>
+                                            <stop offset="100%" stop-color="#0369a1"/>
+                                        </linearGradient>
+                                        <linearGradient id="landGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                                            <stop offset="0%" stop-color="#22c55e"/>
+                                            <stop offset="100%" stop-color="#166534"/>
+                                        </linearGradient>
+                                    </defs>
+                                    
+                                    <!-- Node markers -->
+                                    <g class="node-marker" id="mapNode1">
+                                        <circle cx="120" cy="70" r="12" fill="#22c55e" stroke="#fff" stroke-width="2"/>
+                                        <text x="120" y="74" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">1</text>
+                                    </g>
+                                    <g class="node-marker" id="mapNode2">
+                                        <circle cx="280" cy="65" r="12" fill="#eab308" stroke="#fff" stroke-width="2"/>
+                                        <text x="280" y="69" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">2</text>
+                                    </g>
+                                    <g class="node-marker offline" id="mapNode3">
+                                        <circle cx="200" cy="50" r="12" fill="#6b7280" stroke="#fff" stroke-width="2"/>
+                                        <text x="200" y="54" text-anchor="middle" fill="#fff" font-size="10" font-weight="bold">3</text>
+                                    </g>
+                                </svg>
+                            </div>
+                            <div class="map-legend">
+                                <div class="legend-item"><span class="dot safe"></span> Aman</div>
+                                <div class="legend-item"><span class="dot warning"></span> Waspada</div>
+                                <div class="legend-item"><span class="dot danger"></span> Siaga</div>
+                                <div class="legend-item"><span class="dot offline"></span> Offline</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overview-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M3 3v18h18"/>
+                                    <path d="M18.7 8l-5.1 5.2-2.8-2.7L7 14.3"/>
+                                </svg>
+                                Tinggi Air (24 Jam Terakhir)
+                            </h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="quickWaterChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Alerts -->
+                <div class="alerts-card">
+                    <div class="card-header">
+                        <h3>
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
                                 <line x1="12" y1="9" x2="12" y2="13"/>
                                 <line x1="12" y1="17" x2="12.01" y2="17"/>
                             </svg>
-                        </div>
-                        <div class="card-content">
-                            <span class="card-label">Active Alerts</span>
-                            <span class="card-value orange" id="active-alerts">1</span>
-                        </div>
+                            Peringatan Terkini
+                        </h3>
+                    </div>
+                    <div class="alerts-list" id="recentAlerts">
+                        <!-- Alerts will be inserted by JS -->
                     </div>
                 </div>
+            </section>
 
-                <!-- Data Table -->
+            <!-- ===== SECTION: DATA NODE ===== -->
+            <section id="nodes" class="section">
+                <div class="section-header">
+                    <h2>Data Node</h2>
+                    <p>Informasi detail dari setiap sensor node</p>
+                </div>
+
                 <div class="table-container">
                     <div class="table-header">
-                        <h3>
+                        <div class="table-search">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
-                                <polyline points="17 8 12 3 7 8"/>
-                                <line x1="12" y1="3" x2="12" y2="15"/>
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                             </svg>
-                            Latest Sensor Data
-                        </h3>
-                        <span class="update-time">Last update: <span id="last-update-time">--:--:--</span></span>
+                            <input type="text" placeholder="Cari node..." id="nodeSearch">
+                        </div>
+                        <button class="btn btn-primary" id="refreshNodes">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M23 4v6h-6"/>
+                                <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
+                            </svg>
+                            Refresh Data
+                        </button>
                     </div>
                     <table class="data-table">
                         <thead>
                             <tr>
                                 <th>Node ID</th>
-                                <th>Soil Moisture</th>
-                                <th>Rain Status</th>
-                                <th>Water Level</th>
-                                <th>Battery</th>
+                                <th>Lokasi</th>
+                                <th>Tinggi Air</th>
+                                <th>Status Hujan</th>
+                                <th>Kemiringan</th>
+                                <th>Baterai</th>
                                 <th>Status</th>
+                                <th>Aksi</th>
                             </tr>
                         </thead>
-                        <tbody id="sensor-table-body">
-                            <!-- Data will be inserted by JavaScript -->
+                        <tbody id="nodeTableBody">
+                            <!-- Data will be inserted by JS -->
                         </tbody>
                     </table>
                 </div>
             </section>
 
-            <!-- ===== SECTION: DATA NODE ===== -->
-            <section id="data-node" class="section">
+            <!-- ===== SECTION: CHARTS ===== -->
+            <section id="charts" class="section">
                 <div class="section-header">
-                    <h2>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83"/>
-                        </svg>
-                        Data Node
-                    </h2>
-                    <span class="section-subtitle">Individual node information and status</span>
-                </div>
-
-                <div class="node-cards-grid" id="node-cards-container">
-                    <!-- Node cards will be inserted by JavaScript -->
-                </div>
-            </section>
-
-            <!-- ===== SECTION: GRAFIK LINGKUNGAN ===== -->
-            <section id="grafik" class="section">
-                <div class="section-header">
-                    <h2>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 3v18h18"/>
-                            <path d="M18 9l-5 5-4-4-5 5"/>
-                        </svg>
-                        Grafik Lingkungan
-                    </h2>
-                    <span class="section-subtitle">Environmental data visualization</span>
+                    <h2>Grafik & Riwayat Data</h2>
+                    <p>Visualisasi data sensor dari waktu ke waktu</p>
                 </div>
 
                 <div class="charts-grid">
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                                </svg>
-                                Soil Moisture vs Time
-                            </h3>
-                            <div class="chart-legend">
-                                <span class="legend-item"><span class="legend-dot green"></span> Node 1</span>
-                                <span class="legend-item"><span class="legend-dot blue"></span> Node 2</span>
-                            </div>
-                        </div>
-                        <div class="chart-wrapper">
-                            <canvas id="soil-chart"></canvas>
-                        </div>
-                    </div>
-                    
-                    <div class="chart-card">
-                        <div class="chart-header">
+                    <div class="chart-card full-width">
+                        <div class="card-header">
                             <h3>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/>
                                 </svg>
-                                Water Level vs Time
+                                Tinggi Air vs Waktu
                             </h3>
-                            <div class="chart-legend">
-                                <span class="legend-item"><span class="legend-dot cyan"></span> Level (cm)</span>
-                                <span class="legend-item"><span class="legend-dot red"></span> Alert Threshold</span>
+                            <div class="chart-controls">
+                                <select id="waterChartRange">
+                                    <option value="24h">24 Jam</option>
+                                    <option value="7d">7 Hari</option>
+                                    <option value="30d">30 Hari</option>
+                                </select>
                             </div>
                         </div>
-                        <div class="chart-wrapper">
-                            <canvas id="water-chart"></canvas>
+                        <div class="chart-container large">
+                            <canvas id="waterLevelChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M20 16.58A5 5 0 0018 7h-1.26A8 8 0 104 15.25"/>
+                                    <path d="M8 17h.01M8 21h.01M12 17h.01M12 21h.01M16 17h.01M16 21h.01"/>
+                                </svg>
+                                Status Hujan per Jam
+                            </h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="rainChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21.21 15.89A10 10 0 118 2.83"/>
+                                    <path d="M22 12A10 10 0 0012 2v10z"/>
+                                </svg>
+                                Perubahan Kemiringan (Tilt)
+                            </h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="tiltChart"></canvas>
                         </div>
                     </div>
                 </div>
             </section>
 
-            <!-- ===== SECTION: KONTROL NODE ===== -->
-            <section id="kontrol" class="section">
+            <!-- ===== SECTION: LOGS ===== -->
+            <section id="logs" class="section">
                 <div class="section-header">
-                    <h2>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="3"/>
-                            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33"/>
-                        </svg>
-                        Kontrol Node
-                    </h2>
-                    <span class="section-subtitle">Send commands to sensor nodes</span>
+                    <h2>Log Sistem</h2>
+                    <p>Riwayat event dan notifikasi sistem</p>
                 </div>
 
-                <div class="control-panel">
-                    <div class="control-group">
-                        <label for="node-select">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="3"/>
-                            </svg>
-                            Select Node
-                        </label>
-                        <select id="node-select" class="control-select">
-                            <option value="1">Node 1 - Sensor Array A</option>
-                            <option value="2">Node 2 - Sensor Array B</option>
-                            <option value="3">Node 3 - Sensor Array C</option>
-                            <option value="all">All Nodes</option>
-                        </select>
-                    </div>
-                    
-                    <div class="control-group">
-                        <label for="interval-input">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"/>
-                                <polyline points="12 6 12 12 16 14"/>
-                            </svg>
-                            Update Interval (sec)
-                        </label>
-                        <input type="number" id="interval-input" class="control-input" value="30" min="5" max="3600">
-                    </div>
-
-                    <div class="control-buttons">
-                        <button class="btn btn-primary" id="btn-request-data">
+                <div class="log-container">
+                    <div class="log-controls">
+                        <div class="log-filters">
+                            <button class="filter-btn active" data-filter="all">Semua</button>
+                            <button class="filter-btn" data-filter="info">Info</button>
+                            <button class="filter-btn" data-filter="warning">Warning</button>
+                            <button class="filter-btn" data-filter="error">Error</button>
+                            <button class="filter-btn" data-filter="success">Success</button>
+                        </div>
+                        <button class="btn btn-secondary" id="exportLogs">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
                                 <polyline points="7 10 12 15 17 10"/>
                                 <line x1="12" y1="15" x2="12" y2="3"/>
                             </svg>
-                            Request Data
-                        </button>
-                        <button class="btn btn-secondary" id="btn-set-interval">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="10"/>
-                                <polyline points="12 6 12 12 16 14"/>
-                            </svg>
-                            Set Interval
-                        </button>
-                        <button class="btn btn-warning" id="btn-reset-node">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M23 4v6h-6"/>
-                                <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/>
-                            </svg>
-                            Reset Node
-                        </button>
-                        <button class="btn btn-danger" id="btn-emergency">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                                <line x1="12" y1="9" x2="12" y2="13"/>
-                                <line x1="12" y1="17" x2="12.01" y2="17"/>
-                            </svg>
-                            Emergency Alert
+                            Export Log
                         </button>
                     </div>
-                </div>
-
-                <!-- Command History -->
-                <div class="command-history">
-                    <h3>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-                        </svg>
-                        Command History
-                    </h3>
-                    <div class="history-list" id="command-history">
-                        <!-- Command history will be inserted by JavaScript -->
+                    <div class="log-table-wrapper">
+                        <table class="log-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Node ID</th>
+                                    <th>Event</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logTableBody">
+                                <!-- Logs will be inserted by JS -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </section>
 
-            <!-- ===== SECTION: LOG SISTEM ===== -->
-            <section id="log" class="section">
+            <!-- ===== SECTION: MANAGEMENT ===== -->
+            <section id="management" class="section">
                 <div class="section-header">
-                    <h2>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
-                            <polyline points="14 2 14 8 20 8"/>
-                        </svg>
-                        Log Sistem
-                    </h2>
-                    <span class="section-subtitle">System events and notifications</span>
+                    <h2>Manajemen Node</h2>
+                    <p>Kelola dan konfigurasi node sensor</p>
                 </div>
 
-                <div class="log-controls">
-                    <div class="log-filters">
-                        <button class="filter-btn active" data-filter="all">All</button>
-                        <button class="filter-btn" data-filter="info">Info</button>
-                        <button class="filter-btn" data-filter="warning">Warning</button>
-                        <button class="filter-btn" data-filter="error">Error</button>
-                        <button class="filter-btn" data-filter="success">Success</button>
+                <div class="node-management-grid" id="nodeManagementGrid">
+                    <!-- Node cards will be inserted by JS -->
+                </div>
+            </section>
+
+            <!-- ===== SECTION: CONTROL ===== -->
+            <section id="control" class="section">
+                <div class="section-header">
+                    <h2>Kontrol / Command</h2>
+                    <p>Kirim perintah ke node sensor</p>
+                </div>
+
+                <div class="control-panel">
+                    <div class="control-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                                Kirim Command
+                            </h3>
+                        </div>
+                        <div class="control-form">
+                            <div class="form-group">
+                                <label for="targetNode">Pilih Node Target</label>
+                                <select id="targetNode" class="form-control">
+                                    <option value="">-- Pilih Node --</option>
+                                    <option value="NODE-01">NODE-01 (Kampung Pesisir)</option>
+                                    <option value="NODE-02">NODE-02 (Kanal Pelabuhan)</option>
+                                    <option value="NODE-03">NODE-03 (Dermaga Utara)</option>
+                                    <option value="ALL">Semua Node</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="commandType">Pilih Command</label>
+                                <select id="commandType" class="form-control">
+                                    <option value="">-- Pilih Command --</option>
+                                    <option value="REQUEST_DATA">📥 Request Data</option>
+                                    <option value="RESTART">🔄 Restart Node</option>
+                                    <option value="CALIBRATE">⚙️ Calibrate Sensor</option>
+                                    <option value="SET_INTERVAL">⏱️ Set Interval</option>
+                                    <option value="SLEEP_MODE">💤 Sleep Mode</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="intervalGroup" style="display: none;">
+                                <label for="intervalValue">Interval (detik)</label>
+                                <input type="number" id="intervalValue" class="form-control" value="30" min="10" max="3600">
+                            </div>
+                            <button class="btn btn-primary btn-lg" id="sendCommand">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="22" y1="2" x2="11" y2="13"/>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                </svg>
+                                Kirim Command
+                            </button>
+                        </div>
                     </div>
-                    <button class="btn btn-secondary" id="btn-clear-logs">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <polyline points="3 6 5 6 21 6"/>
-                            <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
-                        </svg>
-                        Clear Logs
-                    </button>
-                </div>
 
-                <div class="log-container" id="log-container">
-                    <!-- Logs will be inserted by JavaScript -->
+                    <div class="control-card">
+                        <div class="card-header">
+                            <h3>
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                                </svg>
+                                Command History
+                            </h3>
+                        </div>
+                        <div class="command-history" id="commandHistory">
+                            <!-- Command history will be inserted by JS -->
+                        </div>
+                    </div>
                 </div>
             </section>
 
