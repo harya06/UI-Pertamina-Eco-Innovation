@@ -1,80 +1,165 @@
-/* ==================== DUMMY DATA ==================== */
+/* ========================================
+   COASTAL IOT FLOOD MONITORING DASHBOARD
+   JavaScript - Data & Interactivity
+   ======================================== */
 
-// Node sensor data
+// ==================== DUMMY DATA ====================
+
 const nodesData = [
     {
         id: "NODE-01",
         name: "Node 1",
         location: "Kampung Pesisir",
-        waterLevel: 42,
-        rainStatus: false,
-        tiltAngle: 2.1,
-        battery: 87,
+        waterLevel_cm: 42,
+        floatSwitch: false,
+        rain: false,
+        tilt_deg: 2.1,
+        battery_percent: 85,
         online: true,
+        rssi: -62,
         lastUpdate: new Date()
     },
     {
         id: "NODE-02",
         name: "Node 2",
-        location: "Kanal Pelabuhan",
-        waterLevel: 58,
-        rainStatus: true,
-        tiltAngle: 4.8,
-        battery: 54,
+        location: "Kanal Industri",
+        waterLevel_cm: 58,
+        floatSwitch: true,
+        rain: true,
+        tilt_deg: 4.5,
+        battery_percent: 71,
         online: true,
-        lastUpdate: new Date(Date.now() - 120000)
-    },
-    {
-        id: "NODE-03",
-        name: "Node 3",
-        location: "Dermaga Utara",
-        waterLevel: 0,
-        rainStatus: false,
-        tiltAngle: 0,
-        battery: 12,
-        online: false,
-        lastUpdate: new Date(Date.now() - 7200000)
+        rssi: -68,
+        lastUpdate: new Date(Date.now() - 60000)
     }
 ];
 
 // Historical data for charts
 const historicalData = {
+    timestamps: generateTimeLabels(24),
     waterLevel: {
-        labels: ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00'],
-        node1: [35, 38, 42, 48, 52, 55, 50, 45, 42, 40, 38, 42],
-        node2: [40, 45, 52, 58, 65, 70, 62, 55, 50, 48, 52, 58]
+        node1: generateRandomData(24, 30, 55),
+        node2: generateRandomData(24, 40, 70)
     },
-    rain: {
-        labels: ['06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'],
-        data: [0, 0, 1, 1, 2, 2, 1, 0, 0, 1, 2, 1] // 0: No rain, 1: Light, 2: Heavy
+    floatSwitch: {
+        node1: generateBinaryData(24, 0.1),
+        node2: generateBinaryData(24, 0.3)
     },
+    rain: generateRainData(24),
     tilt: {
-        labels: ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'],
-        node1: [1.5, 1.6, 1.8, 2.0, 2.1, 2.0, 2.1],
-        node2: [3.2, 3.5, 3.8, 4.2, 4.5, 4.7, 4.8]
+        node1: generateRandomData(24, 1, 4),
+        node2: generateRandomData(24, 3, 6)
     }
 };
 
 // System logs
 let systemLogs = [
-    { timestamp: new Date(Date.now() - 60000), nodeId: 'NODE-02', event: 'Water level exceeded warning threshold (58 cm)', status: 'warning' },
-    { timestamp: new Date(Date.now() - 180000), nodeId: 'NODE-02', event: 'Rain detected - Monitoring intensified', status: 'info' },
-    { timestamp: new Date(Date.now() - 300000), nodeId: 'NODE-03', event: 'Node went offline - Connection lost', status: 'error' },
-    { timestamp: new Date(Date.now() - 600000), nodeId: 'NODE-01', event: 'Data synchronized successfully', status: 'success' },
-    { timestamp: new Date(Date.now() - 900000), nodeId: 'NODE-03', event: 'Battery level critical (12%)', status: 'warning' },
-    { timestamp: new Date(Date.now() - 1200000), nodeId: 'SYSTEM', event: 'Daily backup completed', status: 'success' },
+    { timestamp: new Date(Date.now() - 30000), node: "NODE-02", sensor: "Float Switch", event: "Float switch ON – air mencapai ambang batas", status: "warning" },
+    { timestamp: new Date(Date.now() - 60000), node: "NODE-02", sensor: "Ultrasonic", event: "Water level meningkat: 58 cm (threshold: 50 cm)", status: "warning" },
+    { timestamp: new Date(Date.now() - 120000), node: "NODE-02", sensor: "Raindrop", event: "Hujan terdeteksi", status: "info" },
+    { timestamp: new Date(Date.now() - 180000), node: "NODE-01", sensor: "System", event: "Data berhasil disinkronkan", status: "success" },
+    { timestamp: new Date(Date.now() - 300000), node: "GATEWAY", sensor: "LoRa", event: "Koneksi stabil, RSSI: -62 dBm", status: "info" },
+    { timestamp: new Date(Date.now() - 600000), node: "NODE-02", sensor: "Battery", event: "Battery level: 71% (warning threshold: 30%)", status: "info" },
+    { timestamp: new Date(Date.now() - 900000), node: "SYSTEM", sensor: "-", event: "Sistem monitoring aktif", status: "success" }
 ];
 
 // Command history
 let commandHistory = [];
 
 // Chart instances
-let waterLevelChart = null;
-let rainChart = null;
-let tiltChart = null;
-let quickWaterChart = null;
+let charts = {};
 
-/* ==================== INITIALIZATION ==================== */
+// ==================== UTILITY FUNCTIONS ====================
+
+function generateTimeLabels(hours) {
+    const labels = [];
+    const now = new Date();
+    for (let i = hours - 1; i >= 0; i--) {
+        const time = new Date(now - i * 3600000);
+        labels.push(time.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }));
+    }
+    return labels;
+}
+
+function generateRandomData(count, min, max) {
+    const data = [];
+    let value = min + Math.random() * (max - min);
+    for (let i = 0; i < count; i++) {
+        value += (Math.random() - 0.5) * 10;
+        value = Math.max(min, Math.min(max, value));
+        data.push(Math.round(value * 10) / 10);
+    }
+    return data;
+}
+
+function generateBinaryData(count, probability) {
+    return Array.from({ length: count }, () => Math.random() < probability ? 1 : 0);
+}
+
+function generateRainData(count) {
+    return Array.from({ length: count }, () => Math.floor(Math.random() * 3));
+}
+
+function formatTimestamp(date) {
+    return date.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    });
+}
+
+function formatTimeAgo(date) {
+    const seconds = Math.floor((new Date() - date) / 1000);
+    if (seconds < 60) return `${seconds} detik lalu`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} menit lalu`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} jam lalu`;
+    return `${Math.floor(seconds / 86400)} hari lalu`;
+}
+
+function showToast(type, title, message) {
+    const container = document.getElementById('toastContainer');
+    const icons = {
+        success: '✅',
+        warning: '⚠️',
+        error: '❌',
+        info: 'ℹ️'
+    };
+    
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+        <span class="toast-icon">${icons[type]}</span>
+        <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+    `;
+    
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 5000);
+}
+
+function addLog(node, sensor, event, status) {
+    systemLogs.unshift({
+        timestamp: new Date(),
+        node,
+        sensor,
+        event,
+        status
+    });
+    if (systemLogs.length > 100) systemLogs.pop();
+    
+    if (document.getElementById('logs').classList.contains('active')) {
+        renderLogs();
+    }
+    updateAlertList();
+}
+
+// ==================== INITIALIZATION ====================
 
 document.addEventListener('DOMContentLoaded', () => {
     initNavigation();
@@ -84,12 +169,12 @@ document.addEventListener('DOMContentLoaded', () => {
     initNodeTable();
     initCharts();
     initLogs();
-    initNodeManagement();
-    initControlPanel();
+    initManagement();
+    initControl();
     startDataSimulation();
 });
 
-/* ==================== NAVIGATION ==================== */
+// ==================== NAVIGATION ====================
 
 function initNavigation() {
     const navItems = document.querySelectorAll('.nav-item');
@@ -97,21 +182,19 @@ function initNavigation() {
 
     navItems.forEach(item => {
         item.addEventListener('click', () => {
-            // Remove active class from all
             navItems.forEach(nav => nav.classList.remove('active'));
             sections.forEach(sec => sec.classList.remove('active'));
 
-            // Add active class to clicked
             item.classList.add('active');
             const sectionId = item.dataset.section;
             document.getElementById(sectionId).classList.add('active');
 
             // Reinitialize charts when switching to charts section
             if (sectionId === 'charts') {
-                setTimeout(initCharts, 100);
+                setTimeout(initDetailedCharts, 100);
             }
 
-            addLog('info', 'SYSTEM', `Navigated to ${item.querySelector('span').textContent}`);
+            addLog('SYSTEM', '-', `Navigasi ke ${item.querySelector('.nav-text').textContent}`, 'info');
         });
     });
 }
@@ -122,10 +205,14 @@ function initSidebar() {
 
     toggle.addEventListener('click', () => {
         sidebar.classList.toggle('collapsed');
+        // On mobile, toggle open class
+        if (window.innerWidth <= 992) {
+            sidebar.classList.toggle('open');
+        }
     });
 }
 
-/* ==================== DATE TIME ==================== */
+// ==================== DATE TIME ====================
 
 function initDateTime() {
     updateDateTime();
@@ -134,176 +221,199 @@ function initDateTime() {
 
 function updateDateTime() {
     const now = new Date();
-    
     const dateOptions = { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' };
     document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID', dateOptions);
-    
-    const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false };
-    document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID', timeOptions);
+    document.getElementById('currentTime').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
+    document.getElementById('lastUpdate').textContent = now.toLocaleTimeString('id-ID', { hour12: false });
 }
 
-/* ==================== DASHBOARD ==================== */
+// ==================== DASHBOARD ====================
 
 function initDashboard() {
-    updateDashboardStats();
-    updateRecentAlerts();
-    initQuickChart();
-}
-
-function updateDashboardStats() {
-    const activeNodes = nodesData.filter(n => n.online).length;
-    document.getElementById('activeNodes').textContent = activeNodes;
-
-    // Calculate average water level from online nodes
-    const onlineNodes = nodesData.filter(n => n.online);
-    const avgWater = onlineNodes.length > 0 
-        ? Math.round(onlineNodes.reduce((sum, n) => sum + n.waterLevel, 0) / onlineNodes.length)
-        : 0;
-    document.getElementById('avgWaterLevel').innerHTML = `${avgWater} <small>cm</small>`;
-
-    // Determine rob status based on average water level
-    const robStatusEl = document.getElementById('robStatus');
-    if (avgWater >= 60) {
-        robStatusEl.textContent = 'SIAGA';
-        robStatusEl.className = 'stat-value status-danger';
-    } else if (avgWater >= 40) {
-        robStatusEl.textContent = 'WASPADA';
-        robStatusEl.className = 'stat-value status-warning';
-    } else {
-        robStatusEl.textContent = 'AMAN';
-        robStatusEl.className = 'stat-value status-safe';
-    }
-
-    // Environment status based on tilt
-    const maxTilt = Math.max(...onlineNodes.map(n => n.tiltAngle));
-    const envStatusEl = document.getElementById('envStatus');
-    if (maxTilt >= 5) {
-        envStatusEl.textContent = 'WASPADA';
-        envStatusEl.className = 'stat-value status-warning';
-    } else {
-        envStatusEl.textContent = 'AMAN';
-        envStatusEl.className = 'stat-value status-safe';
-    }
-}
-
-function updateRecentAlerts() {
-    const container = document.getElementById('recentAlerts');
-    const recentLogs = systemLogs
-        .filter(log => log.status === 'warning' || log.status === 'error')
-        .slice(0, 4);
-
-    container.innerHTML = recentLogs.map(log => `
-        <div class="alert-item">
-            <div class="alert-icon ${log.status === 'error' ? 'danger' : 'warning'}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    ${log.status === 'error' 
-                        ? '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'
-                        : '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
-                    }
-                </svg>
-            </div>
-            <div class="alert-content">
-                <div class="title">${log.nodeId}</div>
-                <div class="desc">${log.event}</div>
-            </div>
-            <div class="alert-time">${formatTimeAgo(log.timestamp)}</div>
-        </div>
-    `).join('');
-}
-
-function initQuickChart() {
-    const ctx = document.getElementById('quickWaterChart');
-    if (!ctx) return;
-
-    if (quickWaterChart) quickWaterChart.destroy();
-
-    quickWaterChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: historicalData.waterLevel.labels,
-            datasets: [
-                {
-                    label: 'Node 1',
-                    data: historicalData.waterLevel.node1,
-                    borderColor: '#22c55e',
-                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                },
-                {
-                    label: 'Node 2',
-                    data: historicalData.waterLevel.node2,
-                    borderColor: '#0ea5e9',
-                    backgroundColor: 'rgba(14, 165, 233, 0.1)',
-                    fill: true,
-                    tension: 0.4
-                }
-            ]
-        },
-        options: getChartOptions('Tinggi Air (cm)')
+    updateDashboardCards();
+    initDashboardChart();
+    updateAlertList();
+    
+    document.getElementById('refreshDashboard').addEventListener('click', () => {
+        updateDashboardCards();
+        showToast('success', 'Dashboard Diperbarui', 'Data sensor terbaru telah dimuat');
     });
 }
 
-/* ==================== NODE TABLE ==================== */
+function updateDashboardCards() {
+    // Calculate averages
+    const onlineNodes = nodesData.filter(n => n.online);
+    const avgWater = onlineNodes.reduce((sum, n) => sum + n.waterLevel_cm, 0) / onlineNodes.length;
+    const avgBattery = onlineNodes.reduce((sum, n) => sum + n.battery_percent, 0) / onlineNodes.length;
+    const anyFloatOn = onlineNodes.some(n => n.floatSwitch);
+    const anyRain = onlineNodes.some(n => n.rain);
+    const maxTilt = Math.max(...onlineNodes.map(n => n.tilt_deg));
+
+    // Update water level card
+    document.getElementById('waterLevelValue').textContent = Math.round(avgWater);
+    const waterStatus = document.getElementById('waterLevelStatus');
+    const waterThreshold = document.getElementById('waterThresholdFill');
+    
+    if (avgWater >= 60) {
+        waterStatus.innerHTML = '<span class="status-dot danger"></span><span class="status-text">SIAGA</span>';
+        waterThreshold.style.background = 'linear-gradient(90deg, var(--status-safe), var(--status-warning), var(--status-danger))';
+    } else if (avgWater >= 40) {
+        waterStatus.innerHTML = '<span class="status-dot warning"></span><span class="status-text">WASPADA</span>';
+        waterThreshold.style.background = 'linear-gradient(90deg, var(--status-safe), var(--status-warning))';
+    } else {
+        waterStatus.innerHTML = '<span class="status-dot safe"></span><span class="status-text">AMAN</span>';
+    }
+    waterThreshold.style.width = `${Math.min(100, (avgWater / 100) * 100)}%`;
+
+    // Update float switch card
+    const floatDisplay = document.getElementById('floatSwitchDisplay');
+    const floatStatus = document.getElementById('floatSwitchStatus');
+    if (anyFloatOn) {
+        floatDisplay.innerHTML = '<span class="switch-indicator on"></span><span class="switch-text">ON</span>';
+        floatStatus.innerHTML = '<span class="status-dot danger"></span><span class="status-text">Air Menyentuh Ambang</span>';
+    } else {
+        floatDisplay.innerHTML = '<span class="switch-indicator off"></span><span class="switch-text">OFF</span>';
+        floatStatus.innerHTML = '<span class="status-dot safe"></span><span class="status-text">Normal</span>';
+    }
+
+    // Update rain card
+    const rainDisplay = document.getElementById('rainDisplay');
+    const rainStatus = document.getElementById('rainStatus');
+    if (anyRain) {
+        rainDisplay.innerHTML = '<span class="rain-icon">🌧️</span><span class="rain-text">Hujan</span>';
+        rainStatus.innerHTML = '<span class="status-dot warning"></span><span class="status-text">Hujan Terdeteksi</span>';
+    } else {
+        rainDisplay.innerHTML = '<span class="rain-icon">☀️</span><span class="rain-text">Cerah</span>';
+        rainStatus.innerHTML = '<span class="status-dot safe"></span><span class="status-text">Tidak Hujan</span>';
+    }
+
+    // Update tilt card
+    document.getElementById('tiltValue').textContent = maxTilt.toFixed(1);
+    const tiltStatus = document.getElementById('tiltStatus');
+    if (maxTilt >= 5) {
+        tiltStatus.innerHTML = '<span class="status-dot warning"></span><span class="status-text">Perubahan Terdeteksi</span>';
+    } else {
+        tiltStatus.innerHTML = '<span class="status-dot safe"></span><span class="status-text">Normal</span>';
+    }
+
+    // Update battery card
+    document.getElementById('batteryPercent').textContent = `${Math.round(avgBattery)}%`;
+    document.getElementById('batteryFill').style.width = `${avgBattery}%`;
+    const batteryStatus = document.getElementById('batteryStatus');
+    if (avgBattery < 30) {
+        batteryStatus.innerHTML = '<span class="status-dot danger"></span><span class="status-text">Low</span>';
+    } else if (avgBattery < 50) {
+        batteryStatus.innerHTML = '<span class="status-dot warning"></span><span class="status-text">Medium</span>';
+    } else {
+        batteryStatus.innerHTML = '<span class="status-dot safe"></span><span class="status-text">Baik</span>';
+    }
+
+    // Update avg water display
+    document.getElementById('avgWaterLevel').textContent = `${Math.round(avgWater)} cm`;
+}
+
+function initDashboardChart() {
+    const ctx = document.getElementById('dashboardWaterChart');
+    if (!ctx) return;
+
+    if (charts.dashboardWater) charts.dashboardWater.destroy();
+
+    charts.dashboardWater = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: historicalData.timestamps.slice(-12),
+            datasets: [
+                {
+                    label: 'Node 1',
+                    data: historicalData.waterLevel.node1.slice(-12),
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3
+                },
+                {
+                    label: 'Node 2',
+                    data: historicalData.waterLevel.node2.slice(-12),
+                    borderColor: '#22d3ee',
+                    backgroundColor: 'rgba(34, 211, 238, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: getChartOptions('cm')
+    });
+}
+
+function updateAlertList() {
+    const container = document.getElementById('alertList');
+    const alerts = systemLogs.filter(log => log.status === 'warning' || log.status === 'error').slice(0, 5);
+    
+    const icons = { warning: '⚠️', error: '🚨', danger: '🚨' };
+    
+    container.innerHTML = alerts.map(alert => `
+        <div class="alert-item">
+            <div class="alert-icon ${alert.status}">${icons[alert.status] || '⚠️'}</div>
+            <div class="alert-content">
+                <div class="title">${alert.node} - ${alert.sensor}</div>
+                <div class="desc">${alert.event}</div>
+            </div>
+            <div class="alert-time">${formatTimeAgo(alert.timestamp)}</div>
+        </div>
+    `).join('') || '<div class="empty-state"><span class="empty-icon">✅</span><span class="empty-text">Tidak ada peringatan</span></div>';
+}
+
+// ==================== NODE TABLE ====================
 
 function initNodeTable() {
     renderNodeTable();
-    
-    // Search functionality
+    renderNodeDetails();
+
     document.getElementById('nodeSearch').addEventListener('input', (e) => {
         renderNodeTable(e.target.value);
     });
 
-    // Refresh button
     document.getElementById('refreshNodes').addEventListener('click', () => {
         renderNodeTable();
-        addLog('success', 'SYSTEM', 'Node data refreshed');
-        alert('✅ Data node berhasil diperbarui!');
+        renderNodeDetails();
+        showToast('success', 'Data Node Diperbarui', 'Tabel dan detail node telah dimuat ulang');
     });
 }
 
 function renderNodeTable(searchTerm = '') {
     const tbody = document.getElementById('nodeTableBody');
-    const filtered = nodesData.filter(node => 
+    const filtered = nodesData.filter(node =>
         node.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
         node.location.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     tbody.innerHTML = filtered.map(node => {
-        const batteryClass = node.battery >= 60 ? 'high' : node.battery >= 30 ? 'medium' : 'low';
-        const statusBadge = node.online 
-            ? (node.waterLevel >= 60 ? 'badge-danger' : node.waterLevel >= 40 ? 'badge-warning' : 'badge-safe')
-            : 'badge-offline';
-        const statusText = node.online 
-            ? (node.waterLevel >= 60 ? 'Siaga' : node.waterLevel >= 40 ? 'Waspada' : 'Aman')
-            : 'Offline';
+        const waterClass = node.waterLevel_cm >= 60 ? 'danger' : node.waterLevel_cm >= 40 ? 'warning' : 'safe';
+        const statusClass = node.online ? (node.waterLevel_cm >= 50 ? 'warning' : 'safe') : 'offline';
+        const statusText = node.online ? (node.waterLevel_cm >= 60 ? 'Siaga' : node.waterLevel_cm >= 40 ? 'Waspada' : 'Aman') : 'Offline';
 
         return `
             <tr>
                 <td><strong>${node.id}</strong></td>
                 <td>${node.location}</td>
-                <td><span class="${node.waterLevel >= 50 ? 'text-warning' : ''}">${node.waterLevel} cm</span></td>
+                <td><span class="badge badge-${waterClass}">${node.waterLevel_cm} cm</span></td>
+                <td>${node.floatSwitch ? '<span class="badge badge-danger">ON</span>' : '<span class="badge badge-safe">OFF</span>'}</td>
+                <td>${node.rain ? '🌧️ Ya' : '☀️ Tidak'}</td>
+                <td>${node.tilt_deg.toFixed(1)}°</td>
                 <td>
-                    <span class="rain-status">
-                        ${node.rainStatus ? '🌧️ Hujan' : '☀️ Cerah'}
-                    </span>
-                </td>
-                <td>${node.tiltAngle.toFixed(1)}°</td>
-                <td>
-                    <div class="battery-bar">
-                        <div class="battery-visual">
-                            <div class="battery-fill ${batteryClass}" style="width: ${node.battery}%"></div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 50px; height: 8px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden;">
+                            <div style="width: ${node.battery_percent}%; height: 100%; background: ${node.battery_percent > 50 ? 'var(--status-safe)' : node.battery_percent > 30 ? 'var(--status-warning)' : 'var(--status-danger)'};"></div>
                         </div>
-                        <span>${node.battery}%</span>
+                        <span>${node.battery_percent}%</span>
                     </div>
                 </td>
-                <td><span class="badge ${statusBadge}">${statusText}</span></td>
+                <td><span class="badge badge-${statusClass}">${statusText}</span></td>
                 <td>
-                    <button class="action-btn" onclick="viewNodeDetails('${node.id}')" title="View Details">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                            <circle cx="12" cy="12" r="3"/>
-                        </svg>
+                    <button class="btn btn-outline" onclick="viewNodeDetail('${node.id}')" style="padding: 8px 12px; font-size: 0.8rem;">
+                        Detail
                     </button>
                 </td>
             </tr>
@@ -311,30 +421,73 @@ function renderNodeTable(searchTerm = '') {
     }).join('');
 }
 
-function viewNodeDetails(nodeId) {
+function renderNodeDetails() {
+    const container = document.getElementById('nodeDetailsGrid');
+    
+    container.innerHTML = nodesData.map(node => `
+        <div class="node-detail-card">
+            <div class="node-detail-header">
+                <div class="node-info">
+                    <div class="node-avatar">${node.name.split(' ')[1]}</div>
+                    <div class="node-meta">
+                        <h4>${node.id}</h4>
+                        <span>${node.location}</span>
+                    </div>
+                </div>
+                <span class="badge ${node.online ? 'badge-safe' : 'badge-offline'}">${node.online ? 'Online' : 'Offline'}</span>
+            </div>
+            <div class="node-detail-body">
+                <div class="sensor-readings">
+                    <div class="reading-item">
+                        <div class="reading-icon">🌊</div>
+                        <div class="reading-label">Tinggi Air</div>
+                        <div class="reading-value">${node.waterLevel_cm} cm</div>
+                    </div>
+                    <div class="reading-item">
+                        <div class="reading-icon">${node.floatSwitch ? '🔴' : '🟢'}</div>
+                        <div class="reading-label">Float Switch</div>
+                        <div class="reading-value">${node.floatSwitch ? 'ON' : 'OFF'}</div>
+                    </div>
+                    <div class="reading-item">
+                        <div class="reading-icon">${node.rain ? '🌧️' : '☀️'}</div>
+                        <div class="reading-label">Status Hujan</div>
+                        <div class="reading-value">${node.rain ? 'Hujan' : 'Cerah'}</div>
+                    </div>
+                    <div class="reading-item">
+                        <div class="reading-icon">📐</div>
+                        <div class="reading-label">Kemiringan</div>
+                        <div class="reading-value">${node.tilt_deg.toFixed(1)}°</div>
+                    </div>
+                    <div class="reading-item">
+                        <div class="reading-icon">🔋</div>
+                        <div class="reading-label">Baterai</div>
+                        <div class="reading-value">${node.battery_percent}%</div>
+                    </div>
+                    <div class="reading-item">
+                        <div class="reading-icon">📶</div>
+                        <div class="reading-label">RSSI</div>
+                        <div class="reading-value">${node.rssi} dBm</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function viewNodeDetail(nodeId) {
     const node = nodesData.find(n => n.id === nodeId);
     if (node) {
-        alert(`📊 Detail ${node.id}\n\n` +
-            `Lokasi: ${node.location}\n` +
-            `Tinggi Air: ${node.waterLevel} cm\n` +
-            `Status Hujan: ${node.rainStatus ? 'Hujan' : 'Cerah'}\n` +
-            `Kemiringan: ${node.tiltAngle}°\n` +
-            `Baterai: ${node.battery}%\n` +
-            `Status: ${node.online ? 'Online' : 'Offline'}\n` +
-            `Update Terakhir: ${formatTimeAgo(node.lastUpdate)}`
-        );
+        showToast('info', `Detail ${node.id}`, `Lokasi: ${node.location}, Water: ${node.waterLevel_cm}cm, Battery: ${node.battery_percent}%`);
     }
 }
 
-/* ==================== CHARTS ==================== */
+// ==================== CHARTS ====================
 
 function initCharts() {
-    initWaterLevelChart();
-    initRainChart();
-    initTiltChart();
+    initDetailedCharts();
 }
 
-function getChartOptions(yLabel) {
+function getChartOptions(yLabel = '') {
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -342,20 +495,20 @@ function getChartOptions(yLabel) {
             legend: {
                 labels: {
                     color: '#94a3b8',
-                    font: { family: 'Inter' }
+                    font: { family: 'Inter', size: 12 }
                 }
             }
         },
         scales: {
             x: {
-                grid: { color: 'rgba(51, 65, 85, 0.5)' },
-                ticks: { color: '#64748b' }
+                grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                ticks: { color: '#64748b', font: { size: 10 } }
             },
             y: {
-                grid: { color: 'rgba(51, 65, 85, 0.5)' },
-                ticks: { color: '#64748b' },
+                grid: { color: 'rgba(71, 85, 105, 0.3)' },
+                ticks: { color: '#64748b', font: { size: 10 } },
                 title: {
-                    display: true,
+                    display: !!yLabel,
                     text: yLabel,
                     color: '#94a3b8'
                 }
@@ -364,129 +517,159 @@ function getChartOptions(yLabel) {
     };
 }
 
-function initWaterLevelChart() {
-    const ctx = document.getElementById('waterLevelChart');
-    if (!ctx) return;
+function initDetailedCharts() {
+    // Water Level Chart
+    const waterCtx = document.getElementById('waterLevelChart');
+    if (waterCtx) {
+        if (charts.waterLevel) charts.waterLevel.destroy();
+        charts.waterLevel = new Chart(waterCtx, {
+            type: 'line',
+            data: {
+                labels: historicalData.timestamps,
+                datasets: [
+                    {
+                        label: 'Node 1 - Kampung Pesisir',
+                        data: historicalData.waterLevel.node1,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Node 2 - Kanal Industri',
+                        data: historicalData.waterLevel.node2,
+                        borderColor: '#22d3ee',
+                        backgroundColor: 'rgba(34, 211, 238, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Threshold (50 cm)',
+                        data: Array(24).fill(50),
+                        borderColor: '#ef4444',
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: getChartOptions('Tinggi Air (cm)')
+        });
+    }
 
-    if (waterLevelChart) waterLevelChart.destroy();
-
-    waterLevelChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: historicalData.waterLevel.labels,
-            datasets: [
-                {
-                    label: 'Node 1 - Kampung Pesisir',
-                    data: historicalData.waterLevel.node1,
-                    borderColor: '#22c55e',
-                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                },
-                {
-                    label: 'Node 2 - Kanal Pelabuhan',
-                    data: historicalData.waterLevel.node2,
-                    borderColor: '#0ea5e9',
-                    backgroundColor: 'rgba(14, 165, 233, 0.1)',
-                    fill: true,
-                    tension: 0.4,
-                    pointRadius: 4,
-                    pointHoverRadius: 6
-                },
-                {
-                    label: 'Threshold Warning (50 cm)',
-                    data: Array(12).fill(50),
-                    borderColor: '#eab308',
-                    borderDash: [5, 5],
-                    fill: false,
-                    pointRadius: 0
-                }
-            ]
-        },
-        options: getChartOptions('Tinggi Air (cm)')
-    });
-}
-
-function initRainChart() {
-    const ctx = document.getElementById('rainChart');
-    if (!ctx) return;
-
-    if (rainChart) rainChart.destroy();
-
-    rainChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: historicalData.rain.labels,
-            datasets: [{
-                label: 'Intensitas Hujan',
-                data: historicalData.rain.data,
-                backgroundColor: historicalData.rain.data.map(v => 
-                    v === 0 ? 'rgba(107, 114, 128, 0.5)' : 
-                    v === 1 ? 'rgba(14, 165, 233, 0.7)' : 
-                    'rgba(59, 130, 246, 0.9)'
-                ),
-                borderRadius: 6
-            }]
-        },
-        options: {
-            ...getChartOptions('Intensitas (0=Tidak, 1=Ringan, 2=Lebat)'),
-            scales: {
-                ...getChartOptions('').scales,
-                y: {
-                    ...getChartOptions('').scales.y,
-                    max: 3,
-                    ticks: {
-                        stepSize: 1,
-                        color: '#64748b',
-                        callback: (value) => ['Tidak', 'Ringan', 'Lebat'][value] || ''
+    // Float Switch Chart
+    const floatCtx = document.getElementById('floatSwitchChart');
+    if (floatCtx) {
+        if (charts.floatSwitch) charts.floatSwitch.destroy();
+        charts.floatSwitch = new Chart(floatCtx, {
+            type: 'bar',
+            data: {
+                labels: historicalData.timestamps.slice(-12),
+                datasets: [
+                    {
+                        label: 'Node 1',
+                        data: historicalData.floatSwitch.node1.slice(-12),
+                        backgroundColor: '#38bdf8',
+                        borderRadius: 4
+                    },
+                    {
+                        label: 'Node 2',
+                        data: historicalData.floatSwitch.node2.slice(-12),
+                        backgroundColor: '#22d3ee',
+                        borderRadius: 4
+                    }
+                ]
+            },
+            options: {
+                ...getChartOptions('Status (0=OFF, 1=ON)'),
+                scales: {
+                    ...getChartOptions().scales,
+                    y: {
+                        ...getChartOptions().scales.y,
+                        max: 1.5,
+                        ticks: {
+                            stepSize: 1,
+                            callback: (value) => value === 0 ? 'OFF' : value === 1 ? 'ON' : ''
+                        }
                     }
                 }
             }
-        }
-    });
-}
+        });
+    }
 
-function initTiltChart() {
-    const ctx = document.getElementById('tiltChart');
-    if (!ctx) return;
-
-    if (tiltChart) tiltChart.destroy();
-
-    tiltChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-            labels: historicalData.tilt.labels,
-            datasets: [
-                {
-                    label: 'Node 1',
-                    data: historicalData.tilt.node1,
-                    borderColor: '#22c55e',
-                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
-                    fill: true,
-                    tension: 0.3
-                },
-                {
-                    label: 'Node 2',
-                    data: historicalData.tilt.node2,
-                    borderColor: '#f59e0b',
-                    backgroundColor: 'rgba(245, 158, 11, 0.1)',
-                    fill: true,
-                    tension: 0.3
+    // Rain Chart
+    const rainCtx = document.getElementById('rainChart');
+    if (rainCtx) {
+        if (charts.rain) charts.rain.destroy();
+        charts.rain = new Chart(rainCtx, {
+            type: 'bar',
+            data: {
+                labels: historicalData.timestamps.slice(-12),
+                datasets: [{
+                    label: 'Intensitas Hujan',
+                    data: historicalData.rain.slice(-12),
+                    backgroundColor: historicalData.rain.slice(-12).map(v => 
+                        v === 0 ? 'rgba(100, 116, 139, 0.5)' : 
+                        v === 1 ? 'rgba(56, 189, 248, 0.7)' : 
+                        'rgba(59, 130, 246, 0.9)'
+                    ),
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                ...getChartOptions('Intensitas'),
+                scales: {
+                    ...getChartOptions().scales,
+                    y: {
+                        ...getChartOptions().scales.y,
+                        max: 3,
+                        ticks: {
+                            stepSize: 1,
+                            callback: (value) => ['Tidak', 'Ringan', 'Lebat'][value] || ''
+                        }
+                    }
                 }
-            ]
-        },
-        options: getChartOptions('Kemiringan (°)')
-    });
+            }
+        });
+    }
+
+    // Tilt Chart
+    const tiltCtx = document.getElementById('tiltChart');
+    if (tiltCtx) {
+        if (charts.tilt) charts.tilt.destroy();
+        charts.tilt = new Chart(tiltCtx, {
+            type: 'line',
+            data: {
+                labels: historicalData.timestamps,
+                datasets: [
+                    {
+                        label: 'Node 1',
+                        data: historicalData.tilt.node1,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Node 2',
+                        data: historicalData.tilt.node2,
+                        borderColor: '#eab308',
+                        backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                        fill: true,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: getChartOptions('Kemiringan (°)')
+        });
+    }
 }
 
-/* ==================== LOGS ==================== */
+// ==================== LOGS ====================
 
 function initLogs() {
     renderLogs();
 
-    // Filter buttons
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -495,110 +678,96 @@ function initLogs() {
         });
     });
 
-    // Export button
     document.getElementById('exportLogs').addEventListener('click', () => {
         const logText = systemLogs.map(log => 
-            `[${formatTimestamp(log.timestamp)}] [${log.status.toUpperCase()}] ${log.nodeId}: ${log.event}`
+            `[${formatTimestamp(log.timestamp)}] [${log.status.toUpperCase()}] ${log.node} | ${log.sensor} | ${log.event}`
         ).join('\n');
         
         const blob = new Blob([logText], { type: 'text/plain' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `system_logs_${new Date().toISOString().split('T')[0]}.txt`;
+        a.download = `coastal_iot_logs_${new Date().toISOString().split('T')[0]}.txt`;
         a.click();
         
-        addLog('success', 'SYSTEM', 'Logs exported successfully');
+        showToast('success', 'Export Berhasil', 'Log sistem telah diunduh');
+    });
+
+    document.getElementById('clearLogs').addEventListener('click', () => {
+        if (confirm('Hapus semua log sistem?')) {
+            systemLogs = [];
+            renderLogs();
+            showToast('info', 'Log Dihapus', 'Semua log sistem telah dihapus');
+        }
     });
 }
 
 function renderLogs(filter = 'all') {
     const tbody = document.getElementById('logTableBody');
-    const filtered = filter === 'all' 
-        ? systemLogs 
-        : systemLogs.filter(log => log.status === filter);
+    const filtered = filter === 'all' ? systemLogs : systemLogs.filter(log => log.status === filter);
 
     tbody.innerHTML = filtered.map(log => `
         <tr>
             <td class="log-timestamp">${formatTimestamp(log.timestamp)}</td>
-            <td><strong>${log.nodeId}</strong></td>
+            <td><strong>${log.node}</strong></td>
+            <td>${log.sensor}</td>
             <td>${log.event}</td>
             <td><span class="badge badge-${log.status}">${log.status}</span></td>
         </tr>
-    `).join('');
+    `).join('') || '<tr><td colspan="5" style="text-align: center; padding: 40px; color: var(--text-muted);">Tidak ada log</td></tr>';
 }
 
-function addLog(status, nodeId, event) {
-    systemLogs.unshift({
-        timestamp: new Date(),
-        nodeId,
-        event,
-        status
-    });
+// ==================== MANAGEMENT ====================
 
-    // Keep only last 100 logs
-    if (systemLogs.length > 100) systemLogs.pop();
-
-    // Update UI if logs section is active
-    if (document.getElementById('logs').classList.contains('active')) {
-        const activeFilter = document.querySelector('.filter-btn.active')?.dataset.filter || 'all';
-        renderLogs(activeFilter);
-    }
-
-    // Update recent alerts on dashboard
-    updateRecentAlerts();
+function initManagement() {
+    renderManagementCards();
 }
 
-/* ==================== NODE MANAGEMENT ==================== */
-
-function initNodeManagement() {
-    renderNodeManagement();
-}
-
-function renderNodeManagement() {
-    const container = document.getElementById('nodeManagementGrid');
+function renderManagementCards() {
+    const container = document.getElementById('managementGrid');
     
     container.innerHTML = nodesData.map(node => `
-        <div class="node-management-card ${node.online ? '' : 'offline'}">
-            <div class="node-card-header">
+        <div class="management-card">
+            <div class="management-card-header">
                 <div class="node-info">
-                    <div class="node-avatar ${node.online ? '' : 'offline'}">
-                        ${node.name.split(' ')[1]}
-                    </div>
-                    <div class="node-details">
+                    <div class="node-avatar" style="background: ${node.online ? 'linear-gradient(135deg, var(--ocean-600), var(--cyan-500))' : 'linear-gradient(135deg, var(--slate-600), var(--slate-500))'}">${node.name.split(' ')[1]}</div>
+                    <div class="node-meta">
                         <h4>${node.id}</h4>
                         <span>${node.location}</span>
                     </div>
                 </div>
-                <span class="badge ${node.online ? 'badge-success' : 'badge-offline'}">
-                    ${node.online ? 'Online' : 'Offline'}
-                </span>
+                <span class="badge ${node.online ? 'badge-safe' : 'badge-offline'}">${node.online ? 'Online' : 'Offline'}</span>
             </div>
-            <div class="node-card-body">
-                <div class="node-stats">
-                    <div class="node-stat-item">
-                        <div class="label">Tinggi Air</div>
-                        <div class="value">${node.waterLevel} cm</div>
+            <div class="management-card-body">
+                <div class="management-stats">
+                    <div class="management-stat">
+                        <div class="label">Status LoRa</div>
+                        <div class="value" style="color: ${node.online ? 'var(--status-safe)' : 'var(--status-danger)'}">
+                            ${node.online ? 'Connected' : 'Disconnected'}
+                        </div>
                     </div>
-                    <div class="node-stat-item">
+                    <div class="management-stat">
+                        <div class="label">RSSI</div>
+                        <div class="value">${node.rssi} dBm</div>
+                    </div>
+                    <div class="management-stat">
                         <div class="label">Baterai</div>
-                        <div class="value">${node.battery}%</div>
+                        <div class="value">${node.battery_percent}%</div>
                     </div>
-                    <div class="node-stat-item">
-                        <div class="label">Kemiringan</div>
-                        <div class="value">${node.tiltAngle}°</div>
-                    </div>
-                    <div class="node-stat-item">
-                        <div class="label">Update</div>
+                    <div class="management-stat">
+                        <div class="label">Update Terakhir</div>
                         <div class="value" style="font-size: 0.9rem;">${formatTimeAgo(node.lastUpdate)}</div>
                     </div>
                 </div>
-                <div class="node-card-actions">
+                <div class="management-actions">
                     <button class="btn ${node.online ? 'btn-warning' : 'btn-success'}" onclick="toggleNode('${node.id}')">
                         ${node.online ? '⏸️ Disable' : '▶️ Enable'}
                     </button>
-                    <button class="btn btn-danger" onclick="resetNode('${node.id}')">
-                        🔄 Reset
+                    <button class="btn btn-outline" onclick="restartNode('${node.id}')">
+                        🔄 Restart
+                    </button>
+                    <button class="btn btn-primary" onclick="requestData('${node.id}')">
+                        📥 Request
                     </button>
                 </div>
             </div>
@@ -612,64 +781,74 @@ function toggleNode(nodeId) {
         node.online = !node.online;
         if (node.online) {
             node.lastUpdate = new Date();
-            addLog('success', nodeId, 'Node enabled successfully');
+            addLog(nodeId, 'System', 'Node diaktifkan', 'success');
+            showToast('success', 'Node Aktif', `${nodeId} berhasil diaktifkan`);
         } else {
-            addLog('warning', nodeId, 'Node disabled by user');
+            addLog(nodeId, 'System', 'Node dinonaktifkan', 'warning');
+            showToast('warning', 'Node Nonaktif', `${nodeId} telah dinonaktifkan`);
         }
-        renderNodeManagement();
-        updateDashboardStats();
-        renderNodeTable();
-        alert(`✅ ${nodeId} ${node.online ? 'diaktifkan' : 'dinonaktifkan'}!`);
+        renderManagementCards();
+        updateDashboardCards();
     }
 }
 
-function resetNode(nodeId) {
-    if (confirm(`⚠️ Reset ${nodeId}?\n\nNode akan direstart dan data sementara akan hilang.`)) {
-        addLog('info', nodeId, 'Node reset initiated');
+function restartNode(nodeId) {
+    if (confirm(`Restart ${nodeId}?`)) {
+        addLog(nodeId, 'System', 'Restart command dikirim', 'info');
+        showToast('info', 'Restart Dikirim', `Perintah restart dikirim ke ${nodeId}`);
         
         setTimeout(() => {
             const node = nodesData.find(n => n.id === nodeId);
             if (node) {
                 node.lastUpdate = new Date();
-                node.waterLevel = Math.floor(Math.random() * 30) + 20;
-                node.tiltAngle = parseFloat((Math.random() * 3).toFixed(1));
+                addLog(nodeId, 'System', 'Restart selesai', 'success');
             }
-            addLog('success', nodeId, 'Node reset completed');
-            renderNodeManagement();
-            renderNodeTable();
-            alert(`✅ ${nodeId} berhasil direset!`);
-        }, 1500);
+            renderManagementCards();
+        }, 2000);
     }
 }
 
-/* ==================== CONTROL PANEL ==================== */
+function requestData(nodeId) {
+    addLog(nodeId, 'System', 'Request data dikirim', 'info');
+    showToast('info', 'Request Dikirim', `Permintaan data dikirim ke ${nodeId}`);
+    
+    setTimeout(() => {
+        addLog(nodeId, 'System', 'Data diterima', 'success');
+        showToast('success', 'Data Diterima', `Data dari ${nodeId} berhasil diterima`);
+    }, 1000);
+}
 
-function initControlPanel() {
+// ==================== CONTROL ====================
+
+function initControl() {
     const commandType = document.getElementById('commandType');
     const intervalGroup = document.getElementById('intervalGroup');
-    const sendBtn = document.getElementById('sendCommand');
+    const form = document.getElementById('commandForm');
 
-    // Show/hide interval input based on command
     commandType.addEventListener('change', () => {
         intervalGroup.style.display = commandType.value === 'SET_INTERVAL' ? 'block' : 'none';
     });
 
-    // Send command
-    sendBtn.addEventListener('click', () => {
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
         const target = document.getElementById('targetNode').value;
         const command = commandType.value;
+        const interval = document.getElementById('intervalValue').value;
 
         if (!target || !command) {
-            alert('⚠️ Pilih node target dan command terlebih dahulu!');
+            showToast('error', 'Error', 'Pilih node target dan jenis command');
             return;
         }
 
         const commandNames = {
-            'REQUEST_DATA': 'Request Data',
+            'REQ_DATA': 'Request Sensor Data',
             'RESTART': 'Restart Node',
-            'CALIBRATE': 'Calibrate Sensor',
-            'SET_INTERVAL': 'Set Interval',
-            'SLEEP_MODE': 'Sleep Mode'
+            'CALIBRATE_US': 'Kalibrasi Ultrasonic',
+            'CALIBRATE_TILT': 'Kalibrasi Tilt Sensor',
+            'SET_INTERVAL': `Set Interval (${interval}s)`,
+            'SLEEP': 'Sleep Mode',
+            'WAKE': 'Wake Up'
         };
 
         // Add to history
@@ -680,12 +859,14 @@ function initControlPanel() {
             status: 'success'
         });
 
-        if (commandHistory.length > 10) commandHistory.pop();
+        if (commandHistory.length > 20) commandHistory.pop();
 
-        addLog('info', target, `Command sent: ${commandNames[command]}`);
+        addLog(target, 'Command', `${commandNames[command]} dikirim`, 'info');
         renderCommandHistory();
-        
-        alert(`✅ Command "${commandNames[command]}" berhasil dikirim ke ${target}!\n\n(Simulasi - tidak ada aksi nyata)`);
+        showToast('success', 'Command Terkirim', `${commandNames[command]} dikirim ke ${target}`);
+
+        form.reset();
+        intervalGroup.style.display = 'none';
     });
 
     renderCommandHistory();
@@ -693,17 +874,12 @@ function initControlPanel() {
 
 function renderCommandHistory() {
     const container = document.getElementById('commandHistory');
+    const countBadge = document.getElementById('commandCount');
     
+    countBadge.textContent = commandHistory.length;
+
     if (commandHistory.length === 0) {
-        container.innerHTML = `
-            <div class="command-item">
-                <div class="command-icon" style="background: rgba(100, 116, 139, 0.15);">📭</div>
-                <div class="command-content">
-                    <div class="cmd" style="color: var(--text-muted);">Belum ada command</div>
-                    <div class="target">Kirim command pertama Anda</div>
-                </div>
-            </div>
-        `;
+        container.innerHTML = '<div class="empty-state"><span class="empty-icon">📭</span><span class="empty-text">Belum ada command</span></div>';
         return;
     }
 
@@ -719,116 +895,104 @@ function renderCommandHistory() {
     `).join('');
 }
 
-/* ==================== DATA SIMULATION ==================== */
+// ==================== DATA SIMULATION ====================
 
 function startDataSimulation() {
-    // Update sensor data every 5 seconds
     setInterval(() => {
         nodesData.forEach(node => {
             if (node.online) {
                 // Random fluctuations
-                node.waterLevel = Math.max(10, Math.min(80, 
-                    node.waterLevel + (Math.random() * 6 - 3)
-                ));
-                node.waterLevel = Math.round(node.waterLevel);
+                node.waterLevel_cm = Math.max(10, Math.min(90, node.waterLevel_cm + (Math.random() * 8 - 4)));
+                node.waterLevel_cm = Math.round(node.waterLevel_cm);
 
-                node.tiltAngle = Math.max(0, Math.min(10,
-                    node.tiltAngle + (Math.random() * 0.4 - 0.2)
-                ));
-                node.tiltAngle = parseFloat(node.tiltAngle.toFixed(1));
+                node.tilt_deg = Math.max(0, Math.min(10, node.tilt_deg + (Math.random() * 0.6 - 0.3)));
+                node.tilt_deg = parseFloat(node.tilt_deg.toFixed(1));
 
                 // Random battery drain
-                if (Math.random() < 0.1) {
-                    node.battery = Math.max(0, node.battery - 1);
+                if (Math.random() < 0.05) {
+                    node.battery_percent = Math.max(0, node.battery_percent - 1);
                 }
 
-                // Random rain status change
-                if (Math.random() < 0.05) {
-                    node.rainStatus = !node.rainStatus;
-                    if (node.rainStatus) {
-                        addLog('info', node.id, 'Rain detected');
+                // Random status changes
+                if (Math.random() < 0.03) {
+                    const wasOn = node.floatSwitch;
+                    node.floatSwitch = node.waterLevel_cm > 55;
+                    if (node.floatSwitch && !wasOn) {
+                        addLog(node.id, 'Float Switch', 'Float switch ON – air mencapai ambang batas', 'warning');
+                    }
+                }
+
+                if (Math.random() < 0.02) {
+                    node.rain = !node.rain;
+                    if (node.rain) {
+                        addLog(node.id, 'Raindrop', 'Hujan terdeteksi', 'info');
                     }
                 }
 
                 node.lastUpdate = new Date();
 
-                // Trigger alerts based on thresholds
-                if (node.waterLevel >= 60) {
-                    addLog('warning', node.id, `Water level critical: ${node.waterLevel} cm`);
-                }
-                if (node.battery <= 20 && Math.random() < 0.1) {
-                    addLog('warning', node.id, `Battery low: ${node.battery}%`);
+                // Water level alerts
+                if (node.waterLevel_cm >= 60 && Math.random() < 0.1) {
+                    addLog(node.id, 'Ultrasonic', `Level air SIAGA: ${node.waterLevel_cm} cm`, 'error');
+                } else if (node.waterLevel_cm >= 50 && Math.random() < 0.05) {
+                    addLog(node.id, 'Ultrasonic', `Level air meningkat: ${node.waterLevel_cm} cm`, 'warning');
                 }
             }
         });
 
+        // Update historical data
+        historicalData.waterLevel.node1.shift();
+        historicalData.waterLevel.node1.push(nodesData[0].waterLevel_cm);
+        historicalData.waterLevel.node2.shift();
+        historicalData.waterLevel.node2.push(nodesData[1].waterLevel_cm);
+
+        historicalData.tilt.node1.shift();
+        historicalData.tilt.node1.push(nodesData[0].tilt_deg);
+        historicalData.tilt.node2.shift();
+        historicalData.tilt.node2.push(nodesData[1].tilt_deg);
+
         // Update UI
-        updateDashboardStats();
+        updateDashboardCards();
+        
         if (document.getElementById('nodes').classList.contains('active')) {
             renderNodeTable();
+            renderNodeDetails();
         }
+        
         if (document.getElementById('management').classList.contains('active')) {
-            renderNodeManagement();
+            renderManagementCards();
         }
 
-        // Update chart data
-        updateChartData();
+        // Update charts
+        updateCharts();
 
-    }, 5000);
+    }, 4000);
 
-    // Random system events
+    // Periodic system events
     setInterval(() => {
         const events = [
-            { status: 'info', node: 'SYSTEM', msg: 'Heartbeat check completed' },
-            { status: 'success', node: 'GATEWAY', msg: 'Data synchronized to cloud' },
-            { status: 'info', node: 'NODE-01', msg: 'Sensor calibration verified' },
+            { node: 'GATEWAY', sensor: 'LoRa', msg: 'Heartbeat OK, semua node terhubung', status: 'success' },
+            { node: 'SYSTEM', sensor: '-', msg: 'Data berhasil disinkronkan ke server', status: 'info' },
         ];
         const event = events[Math.floor(Math.random() * events.length)];
-        addLog(event.status, event.node, event.msg);
-    }, 15000);
+        addLog(event.node, event.sensor, event.msg, event.status);
+    }, 20000);
 }
 
-function updateChartData() {
-    // Shift and add new data points
-    historicalData.waterLevel.node1.shift();
-    historicalData.waterLevel.node1.push(nodesData[0].waterLevel);
-    
-    historicalData.waterLevel.node2.shift();
-    historicalData.waterLevel.node2.push(nodesData[1].waterLevel);
-
-    // Update charts if visible
-    if (waterLevelChart) {
-        waterLevelChart.data.datasets[0].data = historicalData.waterLevel.node1;
-        waterLevelChart.data.datasets[1].data = historicalData.waterLevel.node2;
-        waterLevelChart.update('none');
+function updateCharts() {
+    if (charts.dashboardWater) {
+        charts.dashboardWater.data.datasets[0].data = historicalData.waterLevel.node1.slice(-12);
+        charts.dashboardWater.data.datasets[1].data = historicalData.waterLevel.node2.slice(-12);
+        charts.dashboardWater.update('none');
     }
 
-    if (quickWaterChart) {
-        quickWaterChart.data.datasets[0].data = historicalData.waterLevel.node1;
-        quickWaterChart.data.datasets[1].data = historicalData.waterLevel.node2;
-        quickWaterChart.update('none');
+    if (charts.waterLevel && document.getElementById('charts').classList.contains('active')) {
+        charts.waterLevel.data.datasets[0].data = historicalData.waterLevel.node1;
+        charts.waterLevel.data.datasets[1].data = historicalData.waterLevel.node2;
+        charts.waterLevel.update('none');
+
+        charts.tilt.data.datasets[0].data = historicalData.tilt.node1;
+        charts.tilt.data.datasets[1].data = historicalData.tilt.node2;
+        charts.tilt.update('none');
     }
-}
-
-/* ==================== UTILITY FUNCTIONS ==================== */
-
-function formatTimeAgo(date) {
-    const seconds = Math.floor((new Date() - date) / 1000);
-    
-    if (seconds < 60) return `${seconds}s ago`;
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-    if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-    return `${Math.floor(seconds / 86400)}d ago`;
-}
-
-function formatTimestamp(date) {
-    return date.toLocaleString('id-ID', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-    });
 }
